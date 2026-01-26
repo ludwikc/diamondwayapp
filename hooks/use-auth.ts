@@ -39,10 +39,14 @@ export function useAuth() {
   }, [supabase.auth])
 
   const signInWithGoogle = async () => {
+    // Get the current URL origin (works in browser, will be production URL on Vercel)
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    const redirectUrl = `${origin}/auth/callback`
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: redirectUrl,
       },
     })
     if (error) {
