@@ -7,9 +7,20 @@ import type { User } from "@supabase/supabase-js"
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [unlockedMeditations, setUnlockedMeditations] = useState<Set<string>>(new Set())
   const supabase = createClient()
 
   useEffect(() => {
+    // Load unlocked meditations from localStorage
+    const stored = localStorage.getItem("diamond-way-unlocked-meditations")
+    if (stored) {
+      try {
+        setUnlockedMeditations(new Set(JSON.parse(stored)))
+      } catch {
+        // Ignore parse errors
+      }
+    }
+
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
@@ -48,11 +59,24 @@ export function useAuth() {
     }
   }
 
+  const unlockMeditation = (meditationId: string) => {
+    const newSet = new Set(unlockedMeditations)
+    newSet.add(meditationId)
+    setUnlockedMeditations(newSet)
+    localStorage.setItem("diamond-way-unlocked-meditations", JSON.stringify([...newSet]))
+  }
+
+  const isMeditationUnlocked = (meditationId: string) => {
+    return unlockedMeditations.has(meditationId)
+  }
+
   return {
     user,
     loading,
     signInWithGoogle,
     signOut,
     isAuthenticated: !!user,
+    unlockMeditation,
+    isMeditationUnlocked,
   }
 }

@@ -7,15 +7,17 @@ interface MeditationCardProps {
   meditation: Meditation
   isSelected: boolean
   onSelect: () => void
+  isLocked?: boolean
 }
 
-export function MeditationCard({ meditation, isSelected, onSelect }: MeditationCardProps) {
+export function MeditationCard({ meditation, isSelected, onSelect, isLocked = false }: MeditationCardProps) {
   return (
     <button
       onClick={onSelect}
       className={cn(
         "w-full text-left p-6 rounded-2xl transition-all duration-300",
-        "border-2 hover:shadow-lg",
+        "border-2 hover:shadow-lg relative",
+        isLocked && "opacity-50",
         isSelected
           ? "border-primary bg-primary/5 shadow-lg"
           : "border-border bg-card hover:border-primary/50"
@@ -42,11 +44,15 @@ export function MeditationCard({ meditation, isSelected, onSelect }: MeditationC
             {meditation.description}
           </p>
         </div>
-        {isSelected && (
+        {isLocked ? (
+          <div className="w-6 h-6 flex items-center justify-center shrink-0">
+            <LockIcon className="w-5 h-5 text-muted-foreground" />
+          </div>
+        ) : isSelected ? (
           <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
             <CheckIcon className="w-4 h-4 text-primary-foreground" />
           </div>
-        )}
+        ) : null}
       </div>
     </button>
   )
@@ -84,6 +90,24 @@ function CheckIcon({ className }: { className?: string }) {
       className={className}
     >
       <polyline points="20 6 9 17 4 12" />
+    </svg>
+  )
+}
+
+function LockIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </svg>
   )
 }
