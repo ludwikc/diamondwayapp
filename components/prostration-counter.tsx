@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { cn } from "@/lib/utils"
-import { useProstrations, DailyStats } from "@/hooks/use-prostrations"
+import { useProstrations, DailyStats, ProstrationSettings } from "@/hooks/use-prostrations"
 import { useWakeLock } from "@/hooks/use-wake-lock"
 
 interface ProstrationCounterProps {
@@ -15,6 +15,7 @@ export function ProstrationCounter({ onClose }: ProstrationCounterProps) {
   const {
     count,
     isLoaded,
+    settings,
     addOne,
     addAmount,
     undoLast,
@@ -24,11 +25,13 @@ export function ProstrationCounter({ onClose }: ProstrationCounterProps) {
     getLastEntry,
     updateDayTotal,
     deleteDay,
+    updateSettings,
   } = useProstrations()
   const { requestWakeLock, releaseWakeLock } = useWakeLock()
   const [activeTab, setActiveTab] = useState<Tab>("counter")
   const [showCustomInput, setShowCustomInput] = useState(false)
   const [showManualEdit, setShowManualEdit] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [customValue, setCustomValue] = useState("")
   const [manualValue, setManualValue] = useState("")
   const [isPressed, setIsPressed] = useState(false)
@@ -165,6 +168,14 @@ export function ProstrationCounter({ onClose }: ProstrationCounterProps) {
     }
   }
 
+  const handleOpenSettings = () => {
+    setShowSettings(true)
+  }
+
+  const handleCloseSettings = () => {
+    setShowSettings(false)
+  }
+
   const progress = Math.min((count / 111111) * 100, 100)
   const lastEntry = getLastEntry()
   const completionEstimate = getCompletionEstimate()
@@ -260,11 +271,12 @@ export function ProstrationCounter({ onClose }: ProstrationCounterProps) {
         <CalendarTab
           dailyStats={dailyStats}
           count={count}
+          settings={settings}
           completionEstimate={completionEstimate}
           formatDate={formatDate}
           formatEstimatedDate={formatEstimatedDate}
           onEditDay={handleEditDay}
-          onDeleteDay={handleDeleteDay}
+          onOpenSettings={handleOpenSettings}
         />
       )}
 
@@ -327,6 +339,15 @@ export function ProstrationCounter({ onClose }: ProstrationCounterProps) {
           }}
           submitLabel="Zapisz"
           min={0}
+        />
+      )}
+
+      {/* Settings Modal */}
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          onSave={updateSettings}
+          onClose={handleCloseSettings}
         />
       )}
     </div>
@@ -494,11 +515,12 @@ function CounterTab({
 interface CalendarTabProps {
   dailyStats: DailyStats[]
   count: number
+  settings: ReturnType<ReturnType<typeof useProstrations>["settings"]>
   completionEstimate: ReturnType<ReturnType<typeof useProstrations>["getCompletionEstimate"]>
   formatDate: (dateStr: string) => string
   formatEstimatedDate: (date: Date) => string
   onEditDay: (date: string, currentTotal: number) => void
-  onDeleteDay: (date: string) => void
+  onOpenSettings: () => void
 }
 
 type ExportFormat = "csv" | "markdown"
@@ -506,11 +528,12 @@ type ExportFormat = "csv" | "markdown"
 function CalendarTab({
   dailyStats,
   count,
+  settings,
   completionEstimate,
   formatDate,
   formatEstimatedDate,
   onEditDay,
-  onDeleteDay,
+  onOpenSettings,
 }: CalendarTabProps) {
   const [showExportMenu, setShowExportMenu] = useState(false)
 
@@ -590,21 +613,22 @@ function CalendarTab({
 
       {/* History List */}
       <div className="flex-1 overflow-y-auto">
-        {/* Export Button */}
+        {/* Action Buttons */}
         {dailyStats.length > 0 && (
           <div className="px-6 py-3 border-b border-border">
-            <div className="relative">
-              <button
-                onClick={() => setShowExportMenu(!showExportMenu)}
-                className={cn(
-                  "w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium",
-                  "bg-secondary text-secondary-foreground",
-                  "hover:bg-secondary/80 transition-colors"
-                )}
-              >
-                <ExportIcon className="w-4 h-4" />
-                Eksportuj postępy
-              </button>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="relative">
+                <button
+                  onClick={() => setShowExportMenu(!showExportMenu)}
+                  className={cn(
+                    "w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium",
+                    "bg-secondary text-secondary-foreground",
+                    "hover:bg-secondary/80 transition-colors"
+                  )}
+                >
+                  <ExportIcon className="w-4 h-4" />
+                  Eksportuj
+                </button>
 
               {/* Export Menu Dropdown */}
               {showExportMenu && (
@@ -631,6 +655,19 @@ function CalendarTab({
                   </button>
                 </div>
               )}
+              </div>
+
+              <button
+                onClick={onOpenSettings}
+                className={cn(
+                  "flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium",
+                  "bg-secondary text-secondary-foreground",
+                  "hover:bg-secondary/80 transition-colors"
+                )}
+              >
+                <SettingsIcon className="w-4 h-4" />
+                Ustawienia
+              </button>
             </div>
           </div>
         )}
@@ -645,39 +682,44 @@ function CalendarTab({
           </div>
         ) : (
           <div className="divide-y divide-border">
-            {dailyStats.map((day) => (
-              <div key={day.date} className="px-6 py-4 group">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{formatDate(day.date)}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {day.entries.length} {day.entries.length === 1 ? "wpis" : day.entries.length < 5 ? "wpisy" : "wpisów"}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xl font-bold text-primary tabular-nums">
-                      +{day.total.toLocaleString("pl-PL")}
-                    </p>
-                  </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => onEditDay(day.date, day.total)}
-                      className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
-                      title="Edytuj"
-                    >
-                      <EditIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDeleteDay(day.date)}
-                      className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                      title="Usuń"
-                    >
-                      <TrashIcon className="w-4 h-4" />
-                    </button>
+            {dailyStats.map((day) => {
+              const isZeroDay = day.total === 0
+              return (
+                <div
+                  key={day.date}
+                  className={cn(
+                    "px-6 py-4 group",
+                    isZeroDay && "opacity-40"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground">{formatDate(day.date)}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {day.entries.length} {day.entries.length === 1 ? "wpis" : day.entries.length < 5 ? "wpisy" : "wpisów"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={cn(
+                        "text-xl font-bold tabular-nums",
+                        isZeroDay ? "text-muted-foreground" : "text-primary"
+                      )}>
+                        {isZeroDay ? "0" : `+${day.total.toLocaleString("pl-PL")}`}
+                      </p>
+                    </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => onEditDay(day.date, day.total)}
+                        className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
+                        title="Edytuj"
+                      >
+                        <EditIcon className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -937,5 +979,138 @@ function TrashIcon({ className }: { className?: string }) {
       <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
       <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
     </svg>
+  )
+}
+
+function SettingsIcon({ className }: { className?: string }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+interface SettingsModalProps {
+  settings: ProstrationSettings
+  onSave: (settings: Partial<ProstrationSettings>) => void
+  onClose: () => void
+}
+
+function SettingsModal({ settings, onSave, onClose }: SettingsModalProps) {
+  const [startDate, setStartDate] = useState(settings.startDate || "")
+  const [initialCount, setInitialCount] = useState(settings.initialCount.toString())
+  const [showZeroDays, setShowZeroDays] = useState(settings.showZeroDays)
+
+  const handleSave = () => {
+    onSave({
+      startDate: startDate || null,
+      initialCount: parseInt(initialCount, 10) || 0,
+      showZeroDays,
+    })
+    onClose()
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-sm flex items-center justify-center p-6">
+      <div className="bg-card rounded-2xl p-6 w-full max-w-md border border-border shadow-2xl">
+        <h3 className="text-xl font-semibold text-card-foreground mb-6">Ustawienia kalendarza</h3>
+
+        <div className="space-y-6">
+          {/* Start Date */}
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Data rozpoczęcia praktyki
+            </label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className={cn(
+                "w-full px-4 py-3 rounded-xl",
+                "bg-input border border-border",
+                "text-foreground",
+                "focus:outline-none focus:ring-2 focus:ring-primary",
+                "transition-all"
+              )}
+            />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Wypełni dni bez wpisów od tej daty
+            </p>
+          </div>
+
+          {/* Initial Count */}
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Początkowy stan licznika
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={initialCount}
+              onChange={(e) => setInitialCount(e.target.value)}
+              placeholder="0"
+              className={cn(
+                "w-full px-4 py-3 rounded-xl",
+                "bg-input border border-border",
+                "text-foreground placeholder:text-muted-foreground",
+                "focus:outline-none focus:ring-2 focus:ring-primary",
+                "transition-all"
+              )}
+            />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Jeśli importujesz dane z innego źródła
+            </p>
+          </div>
+
+          {/* Show Zero Days */}
+          <div className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl">
+            <div>
+              <p className="font-medium text-foreground">Wyświetlaj dni z 0 pokłonów</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {showZeroDays ? "Dni bez pokłonów będą wyszarzone" : "Ukryj puste dni"}
+              </p>
+            </div>
+            <button
+              onClick={() => setShowZeroDays(!showZeroDays)}
+              className={cn(
+                "relative w-11 h-6 rounded-full transition-colors",
+                showZeroDays ? "bg-primary" : "bg-secondary"
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 left-0.5 w-5 h-5 bg-background rounded-full transition-transform",
+                  showZeroDays && "translate-x-5"
+                )}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex gap-3 mt-6">
+          <button
+            onClick={onClose}
+            className={cn(
+              "flex-1 py-3 rounded-xl font-medium",
+              "bg-secondary text-secondary-foreground",
+              "hover:bg-secondary/80 transition-colors"
+            )}
+          >
+            Anuluj
+          </button>
+          <button
+            onClick={handleSave}
+            className={cn(
+              "flex-1 py-3 rounded-xl font-medium",
+              "bg-primary text-primary-foreground",
+              "hover:bg-primary/90 transition-colors"
+            )}
+          >
+            Zapisz
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

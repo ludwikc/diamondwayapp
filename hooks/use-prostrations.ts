@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 
 const STORAGE_KEY = "diamond-way-prostrations"
 const HISTORY_KEY = "diamond-way-prostrations-history"
+const SETTINGS_KEY = "diamond-way-prostrations-settings"
 
 export interface ProstrationEntry {
   id: string
@@ -18,28 +19,42 @@ export interface DailyStats {
   entries: ProstrationEntry[]
 }
 
+export interface ProstrationSettings {
+  startDate: string | null // ISO date string (YYYY-MM-DD) - first day of practice
+  initialCount: number // starting count (if importing from elsewhere)
+  showZeroDays: boolean // whether to show days with 0 prostrations
+}
+
 interface StoredData {
   count: number
   history: ProstrationEntry[]
 }
 
+const DEFAULT_SETTINGS: ProstrationSettings = {
+  startDate: null,
+  initialCount: 0,
+  showZeroDays: true,
+}
+
 export function useProstrations() {
   const [count, setCount] = useState(0)
   const [history, setHistory] = useState<ProstrationEntry[]>([])
+  const [settings, setSettings] = useState<ProstrationSettings>(DEFAULT_SETTINGS)
   const [isLoaded, setIsLoaded] = useState(false)
 
   // Load data from localStorage on mount
   useEffect(() => {
     const storedCount = localStorage.getItem(STORAGE_KEY)
     const storedHistory = localStorage.getItem(HISTORY_KEY)
-    
+    const storedSettings = localStorage.getItem(SETTINGS_KEY)
+
     if (storedCount) {
       const parsed = parseInt(storedCount, 10)
       if (!isNaN(parsed)) {
         setCount(parsed)
       }
     }
-    
+
     if (storedHistory) {
       try {
         const parsedHistory = JSON.parse(storedHistory)
@@ -50,7 +65,16 @@ export function useProstrations() {
         console.error("Failed to parse history", e)
       }
     }
-    
+
+    if (storedSettings) {
+      try {
+        const parsedSettings = JSON.parse(storedSettings)
+        setSettings({ ...DEFAULT_SETTINGS, ...parsedSettings })
+      } catch (e) {
+        console.error("Failed to parse settings", e)
+      }
+    }
+
     setIsLoaded(true)
   }, [])
 
@@ -59,8 +83,9 @@ export function useProstrations() {
     if (isLoaded) {
       localStorage.setItem(STORAGE_KEY, count.toString())
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
     }
-  }, [count, history, isLoaded])
+  }, [count, history, settings, isLoaded])
 
   const addEntry = useCallback((amount: number) => {
     const now = new Date()
@@ -125,8 +150,31 @@ export function useProstrations() {
       return acc
     }, {} as Record<string, DailyStats>)
 
-    return Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date))
-  }, [history])
+    // If startDate is set and showZeroDays is true, fill in missing days
+    let stats = Object.values(grouped)
+
+    if (settings.startDate && settings.showZeroDays) {
+      const start = new Date(settings.startDate)
+      const today = new Date()
+      const dates = new Set(stats.map((s) => s.date))
+
+      for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+        const dateStr = d.toISOString().split("T")[0]
+        if (!dates.has(dateStr)) {
+          stats.push({
+            date: dateStr,
+            total: 0,
+            entries: [],
+          })
+        }
+      }
+    } else if (!settings.showZeroDays) {
+      // Filter out days with 0 prostrations
+      stats = stats.filter((s) => s.total > 0)
+    }
+
+    return stats.sort((a, b) => b.date.localeCompare(a.date))
+  }, [history, settings])
 
   // Calculate average daily prostrations
   const getAverageDaily = useCallback((): number => {
@@ -187,9 +235,33 @@ export function useProstrations() {
     setCount((prev) => Math.max(0, prev - dayTotal))
   }, [history])
 
+  const updateSettings = useCallback((newSettings: Partial<ProstrationSettings>) => {
+    setSettings((prev) => {
+      const updated = { ...prev, ...newSettings }
+
+      // If initialCount changed, adjust the total count
+      if (newSettings.initialCount !== undefined && newSettings.initialCount !== prev.initialCount) {
+        const diff = newSettings.initialCount - prev.initialCount
+        setCount((c) => Math.max(0, c + diff))
+      }
+
+      return updated
+    })
+  }, [])
+
+  const getActualCount = useCallback((): number => {
+    return count
+  }, [count])
+
+  const getPracticeCount = useCallback((): number => {
+    // Count excluding initial count
+    return Math.max(0, count - settings.initialCount)
+  }, [count, settings.initialCount])
+
   return {
     count,
     history,
+    settings,
     isLoaded,
     addOne,
     addAmount,
@@ -202,5 +274,8 @@ export function useProstrations() {
     getLastEntry,
     updateDayTotal,
     deleteDay,
+    updateSettings,
+    getActualCount,
+    getPracticeCount,
   }
 }
