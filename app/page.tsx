@@ -15,6 +15,15 @@ type Step = "select" | "duration" | "play"
 export default function Home() {
   const { user, loading, signInWithGoogle, signOut, isAuthenticated, unlockMeditation, isMeditationUnlocked } = useAuth()
   const [step, setStep] = useState<Step>("select")
+
+  const handleSignIn = async () => {
+    console.log('🖱️ Login button clicked')
+    try {
+      await signInWithGoogle()
+    } catch (error) {
+      console.error('❌ Sign in failed:', error)
+    }
+  }
   const [selectedMeditation, setSelectedMeditation] = useState<Meditation | null>(null)
   const [selectedDuration, setSelectedDuration] = useState(15)
   const [isPlayerOpen, setIsPlayerOpen] = useState(false)
@@ -187,7 +196,7 @@ export default function Home() {
                   </>
                 ) : (
                   <button
-                    onClick={signInWithGoogle}
+                    onClick={handleSignIn}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-2"
                   >
                     <GoogleIcon className="w-4 h-4" />
