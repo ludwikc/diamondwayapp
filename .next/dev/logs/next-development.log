@@ -372,3 +372,23 @@
 [00:03:11.901] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
 [00:03:11.901] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/","route":"/"}
 [00:03:11.901] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","r":"","sdkn":"@vercel/analytics/next","sdkv":"1.3.1","sv":"0.1.3","ts":1769424560212}
+[00:04:58.542] Server  LOG      ✓ Compiled in 69ms
+[00:04:58.661] Browser ERROR   The final argument passed to %s changed size between renders. The order and size of this array must remain constant.
+
+Previous: %s
+Incoming: %s useEffect [, async ()=>{
+            if (!isSupported) return;
+            try {
+                const lock = await navigator.wakeLock.request("screen");
+                setWakeLock(lock);
+                lock.addEventListener("release", {
+                    "useWakeLock.useCallback[requestWakeLock]": ()=>{
+                        setWakeLock(null);
+                    }
+                }["useWakeLock.useCallback[requestWakeLock]"]);
+            } catch (err) {
+                // Silently ignore - Wake Lock may be blocked by Feature-Policy in some environments
+                // The app will still work, just without preventing screen from turning off
+                setIsSupported(false);
+            }
+        }] []

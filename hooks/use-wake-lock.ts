@@ -29,24 +29,25 @@ export function useWakeLock() {
 
   const releaseWakeLock = useCallback(async () => {
     if (wakeLock) {
-      await wakeLock.release()
+      try {
+        await wakeLock.release()
+      } catch (err) {
+        // Lock may already be released
+      }
       setWakeLock(null)
     }
   }, [wakeLock])
 
-  // Re-acquire wake lock when page becomes visible again
+  // Cleanup on unmount
   useEffect(() => {
-    const handleVisibilityChange = async () => {
-      if (wakeLock !== null && document.visibilityState === "visible") {
-        await requestWakeLock()
+    return () => {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {
+          // Ignore errors on cleanup
+        })
       }
     }
-
-    document.addEventListener("visibilitychange", handleVisibilityChange)
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
-    }
-  }, [wakeLock, requestWakeLock])
+  }, [wakeLock])
 
   return {
     isSupported,

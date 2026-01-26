@@ -1636,33 +1636,34 @@ function useWakeLock() {
     const releaseWakeLock = (0, __TURBOPACK__imported__module__$5b$project$5d2f$git$2f$diamondwayapp$2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
         "useWakeLock.useCallback[releaseWakeLock]": async ()=>{
             if (wakeLock) {
-                await wakeLock.release();
+                try {
+                    await wakeLock.release();
+                } catch (err) {
+                // Lock may already be released
+                }
                 setWakeLock(null);
             }
         }
     }["useWakeLock.useCallback[releaseWakeLock]"], [
         wakeLock
     ]);
-    // Re-acquire wake lock when page becomes visible again
+    // Cleanup on unmount
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$git$2f$diamondwayapp$2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
         "useWakeLock.useEffect": ()=>{
-            const handleVisibilityChange = {
-                "useWakeLock.useEffect.handleVisibilityChange": async ()=>{
-                    if (wakeLock !== null && document.visibilityState === "visible") {
-                        await requestWakeLock();
-                    }
-                }
-            }["useWakeLock.useEffect.handleVisibilityChange"];
-            document.addEventListener("visibilitychange", handleVisibilityChange);
             return ({
                 "useWakeLock.useEffect": ()=>{
-                    document.removeEventListener("visibilitychange", handleVisibilityChange);
+                    if (wakeLock) {
+                        wakeLock.release().catch({
+                            "useWakeLock.useEffect": ()=>{
+                            // Ignore errors on cleanup
+                            }
+                        }["useWakeLock.useEffect"]);
+                    }
                 }
             })["useWakeLock.useEffect"];
         }
     }["useWakeLock.useEffect"], [
-        wakeLock,
-        requestWakeLock
+        wakeLock
     ]);
     return {
         isSupported,
