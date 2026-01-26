@@ -10,6 +10,21 @@ export function useAuth() {
   const [unlockedMeditations, setUnlockedMeditations] = useState<Set<string>>(new Set())
   const supabase = createClient()
 
+  // Debug: check if Supabase is configured
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    console.log('🔧 Supabase config:', {
+      url: url || 'MISSING',
+      key: key ? `${key.substring(0, 20)}...` : 'MISSING'
+    })
+  }, [])
+
+  // Debug: log loading state changes
+  useEffect(() => {
+    console.log('🔄 Auth loading state:', loading, 'User:', user?.email || 'none')
+  }, [loading, user])
+
   useEffect(() => {
     // Load unlocked meditations from localStorage
     const stored = localStorage.getItem("diamond-way-unlocked-meditations")
@@ -43,14 +58,19 @@ export function useAuth() {
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
     const redirectUrl = `${origin}/auth/callback`
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    console.log('🔐 Starting Google sign in...', { origin, redirectUrl })
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: redirectUrl,
       },
     })
+
+    console.log('🔐 OAuth response:', { data, error })
+
     if (error) {
-      console.error("Error signing in with Google:", error)
+      console.error("❌ Error signing in with Google:", error)
       throw error
     }
   }

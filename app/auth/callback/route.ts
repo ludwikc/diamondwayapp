@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase"
+import { createServerSupabaseClient } from "@/lib/supabase"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -7,8 +7,15 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get("code")
 
   if (code) {
-    const supabase = createClient()
-    await supabase.auth.exchangeCodeForSession(code)
+    const supabase = await createServerSupabaseClient()
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+
+    if (error) {
+      console.error('❌ Error exchanging code for session:', error)
+      return NextResponse.redirect(`${requestUrl.origin}?error=${error.message}`)
+    }
+
+    console.log('✅ Session created successfully')
   }
 
   // Redirect to home page after sign in
