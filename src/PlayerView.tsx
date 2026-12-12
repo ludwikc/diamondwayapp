@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { PHASE_LABEL, type Player } from './player'
+import type { Player } from './player'
 
 const clock = (sec: number) => {
   const s = Math.ceil(sec)
@@ -7,7 +7,7 @@ const clock = (sec: number) => {
 }
 
 export function PlayerView({ player, title, onClose }: { player: Player; title: string; onClose: () => void }) {
-  const { phase, playing, remaining, error } = useSyncExternalStore(player.subscribe, player.get)
+  const { phase, label, playing, remaining, error } = useSyncExternalStore(player.subscribe, player.get)
 
   // Dopóki ekran jest włączony, nie pozwalamy mu zgasnąć. Zablokowanie ręką niczego nie psuje.
   useEffect(() => {
@@ -34,7 +34,7 @@ export function PlayerView({ player, title, onClose }: { player: Player; title: 
       </div>
 
       <button className="flex w-full flex-1 flex-col items-center justify-center" onClick={done ? onClose : player.toggle}>
-        <div className="text-xs uppercase tracking-[0.3em] text-gold">{PHASE_LABEL[phase]}</div>
+        <div className="text-xs uppercase tracking-[0.3em] text-gold">{label}</div>
         <div className="num mt-4 text-7xl font-extralight">{done ? '·' : remaining === null ? '' : clock(remaining)}</div>
         <div className="mt-6 h-5 text-sm text-dim">{error ?? (done ? 'Dotknij, żeby zamknąć' : playing ? '' : 'Pauza — dotknij, żeby wznowić')}</div>
       </button>

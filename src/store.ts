@@ -9,7 +9,12 @@ export type Counter = {
   initial: number // stan sprzed aplikacji
   days: Record<string, number> // 'YYYY-MM-DD' (czas lokalny) -> liczba
 }
-export type Meditation = { id: string; name: string }
+export type Meditation = {
+  id: string
+  name: string
+  confirmed?: boolean // użytkownik potwierdził, że ma papierową książeczkę
+  mantras?: boolean // w fazie ciszy graj nagranie mantr w pętli (jeśli jest wgrane)
+}
 export type State = {
   v: 2
   meditations: Meditation[]
@@ -69,13 +74,26 @@ function load(): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw)
-      if (isState(s)) return s
+      if (isState(s)) return carryOverConfirmations(s)
     }
   } catch {
     // uszkodzony zapis – niżej budujemy stan od nowa
   }
   const s = defaults()
   migrateV1(s)
+  return carryOverConfirmations(s)
+}
+
+/** Potwierdzenia posiadania książeczki złożone w starej wersji aplikacji pozostają ważne. */
+function carryOverConfirmations(s: State): State {
+  try {
+    const old = JSON.parse(localStorage.getItem('diamond-way-unlocked-meditations') ?? '[]')
+    if (Array.isArray(old)) {
+      for (const m of s.meditations) if (m.confirmed === undefined && old.includes(m.id)) m.confirmed = true
+    }
+  } catch {
+    // brak albo nieczytelne – użytkownik potwierdzi ponownie
+  }
   return s
 }
 

@@ -1,9 +1,9 @@
 import { silentWav } from './audio'
 
 export type Phase = 'a' | 'silence' | 'b' | 'done'
-export type Snapshot = { phase: Phase; playing: boolean; remaining: number | null; error: string | null }
+export type Snapshot = { phase: Phase; label: string; playing: boolean; remaining: number | null; error: string | null }
 
-export const PHASE_LABEL: Record<Phase, string> = {
+const PHASE_LABEL: Record<Phase, string> = {
   a: 'Wprowadzenie',
   silence: 'Cisza',
   b: 'Zakończenie',
@@ -14,18 +14,18 @@ export const PHASE_LABEL: Record<Phase, string> = {
  * Sesja: nagranie A → cisza → nagranie B.
  *
  * Całość idzie przez jeden element <audio>, który ani na chwilę nie przestaje grać
- * (w ciszy odtwarza zapętlony cichy plik). Dzięki temu system nie usypia strony po
+ * (w ciszy odtwarza zapętlony cichy plik albo zapętlone nagranie mantr). Dzięki temu system nie usypia strony po
  * zablokowaniu ekranu. Czas ciszy liczymy z zegara (Date.now), nie z setTimeout.
  *
  * start() trzeba wywołać synchronicznie w obsłudze tapnięcia – inaczej iOS zablokuje dźwięk.
  */
-export function createPlayer(opts: { a?: Blob; b?: Blob; minutes: number; title: string; onDone: () => void }) {
+export function createPlayer(opts: { a?: Blob; b?: Blob; loop?: Blob; minutes: number; title: string; onDone: () => void }) {
   const el = new Audio()
   el.preload = 'auto'
   const urls = {
     a: opts.a && URL.createObjectURL(opts.a),
     b: opts.b && URL.createObjectURL(opts.b),
-    silence: URL.createObjectURL(silentWav()),
+    silence: URL.createObjectURL(opts.loop ?? silentWav()),
   }
   const phases: Phase[] = [
     ...(urls.a ? (['a'] as const) : []),
@@ -38,7 +38,8 @@ export function createPlayer(opts: { a?: Blob; b?: Blob; minutes: number; title:
   let silenceLeft = opts.minutes * 60_000 // ms ciszy do końca, aktualne gdy pauza
   let deadline = 0 // moment końca ciszy, aktualny gdy gra
   let error: string | null = null
-  let snap: Snapshot = { phase: phases[0] ?? 'done', playing: false, remaining: null, error: null }
+  const label = (p: Phase) => (p === 'silence' && opts.loop ? 'Mantry' : PHASE_LABEL[p])
+  let snap: Snapshot = { phase: phases[0] ?? 'done', label: label(phases[0] ?? 'done'), playing: false, remaining: null, error: null }
   const listeners = new Set<() => void>()
 
   const phase = (): Phase => phases[i] ?? 'done'
@@ -48,7 +49,7 @@ export function createPlayer(opts: { a?: Blob; b?: Blob; minutes: number; title:
     let remaining: number | null = null
     if (p === 'silence') remaining = Math.max(0, (playing ? deadline - Date.now() : silenceLeft) / 1000)
     else if (p !== 'done' && isFinite(el.duration)) remaining = Math.max(0, el.duration - el.currentTime)
-    snap = { phase: p, playing, remaining, error }
+    snap = { phase: p, label: label(p), playing, remaining, error }
     listeners.forEach((l) => l())
   }
 
@@ -80,7 +81,7 @@ export function createPlayer(opts: { a?: Blob; b?: Blob; minutes: number; title:
     playing = true
     if (p === 'silence') deadline = Date.now() + silenceLeft
     if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: opts.title, artist: PHASE_LABEL[p] })
+      navigator.mediaSession.metadata = new MediaMetadata({ title: opts.title, artist: label(p) })
     }
     el.play().catch((e) => {
       markPaused()

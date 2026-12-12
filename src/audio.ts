@@ -1,7 +1,7 @@
 // Nagrania leżą wyłącznie na urządzeniu (IndexedDB). Nic nie trafia na serwer ani do repo.
 
-export type Part = 'a' | 'b'
-export type Files = { a?: File; b?: File }
+export type Part = 'a' | 'b' | 'loop' // loop = mantry odtwarzane w pętli zamiast ciszy
+export type Files = { a?: File; b?: File; loop?: File }
 
 const DB = 'dw-audio'
 const STORE = 'files'
@@ -36,14 +36,12 @@ export async function saveFile(id: string, part: Part, file: File) {
 export const removeFile = (id: string, part: Part) => tx('readwrite', (s) => s.delete(key(id, part)))
 
 export async function loadFiles(id: string): Promise<Files> {
-  const [a, b] = await Promise.all([
-    tx<File | undefined>('readonly', (s) => s.get(key(id, 'a'))),
-    tx<File | undefined>('readonly', (s) => s.get(key(id, 'b'))),
-  ])
-  return { a, b }
+  const get = (part: Part) => tx<File | undefined>('readonly', (s) => s.get(key(id, part)))
+  const [a, b, loop] = await Promise.all([get('a'), get('b'), get('loop')])
+  return { a, b, loop }
 }
 
-/** Zbiór kluczy 'id:a' / 'id:b' – do pokazania, które medytacje mają nagrania. */
+/** Zbiór kluczy 'id:a' / 'id:b' / 'id:loop' – do pokazania, które medytacje mają nagrania. */
 export async function fileKeys(): Promise<Set<string>> {
   const keys = await tx('readonly', (s) => s.getAllKeys())
   return new Set(keys.map(String))

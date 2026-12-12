@@ -6,6 +6,7 @@ import { PlayerView } from './PlayerView'
 import { CounterView } from './CounterView'
 import { MeditationSheet } from './MeditationSheet'
 import { Backup } from './Backup'
+import { ConfirmModal } from './ConfirmModal'
 
 type View =
   | { t: 'home' }
@@ -18,6 +19,7 @@ export default function App() {
   const [view, setView] = useState<View>({ t: 'home' })
   const [filesVersion, setFilesVersion] = useState(0)
   const [keys, setKeys] = useState<Set<string>>(new Set())
+  const [confirming, setConfirming] = useState<string | null>(null) // id medytacji czekającej na potwierdzenie
   const [loaded, setLoaded] = useState<{ id: string; files: Files }>({ id: '', files: {} })
 
   const selected = s.meditations.find((m) => m.id === s.last.meditationId) ?? s.meditations[0]
@@ -37,16 +39,26 @@ export default function App() {
     }
   }, [selected?.id, filesVersion])
 
-  const hasAudio = (id: string) => keys.has(`${id}:a`) || keys.has(`${id}:b`)
+  const hasAudio = (id: string) => keys.has(`${id}:a`) || keys.has(`${id}:b`) || keys.has(`${id}:loop`)
   // nagrania muszą należeć do aktualnie wybranej medytacji, nie do poprzedniej
   const files = selected && loaded.id === selected.id ? loaded.files : {}
-  const ready = !!selected && !!(files.a || files.b)
+  const ready = !!selected && !!(files.a || files.b || files.loop)
+  const mantras = !!files.loop && !!selected?.mantras
+
+  /** Bramka prawna: bez potwierdzenia posiadania książeczki nie otwieramy medytacji. */
+  function guarded(id: string, then: () => void) {
+    if (s.meditations.find((m) => m.id === id)?.confirmed) then()
+    else setConfirming(id)
+  }
+  const openEdit = (id: string) => guarded(id, () => setView({ t: 'edit', id }))
 
   function start() {
     if (!selected || !ready) return
+    if (!selected.confirmed) return setConfirming(selected.id)
     const player = createPlayer({
       a: files.a,
       b: files.b,
+      loop: mantras ? files.loop : undefined,
       minutes,
       title: selected.name,
       onDone: () =>
@@ -69,7 +81,7 @@ export default function App() {
       d.meditations.push({ id, name })
       d.last.meditationId = id
     })
-    setView({ t: 'edit', id })
+    setConfirming(id)
   }
 
   if (view.t === 'player') {
@@ -94,7 +106,7 @@ export default function App() {
         <div className="flex items-baseline justify-between">
           <h1 className="text-2xl font-semibold">{selected?.name ?? 'Medytacja'}</h1>
           {selected && (
-            <button className="text-sm text-dim" onClick={() => setView({ t: 'edit', id: selected.id })}>
+            <button className="text-sm text-dim" onClick={() => openEdit(selected.id)}>
               Nagrania
             </button>
           )}
@@ -104,10 +116,24 @@ export default function App() {
           <Step label="−" onClick={() => setMinutes(minutes - 5)} />
           <div className="text-center">
             <div className="num text-4xl font-light">{minutes}</div>
-            <div className="text-xs text-dim">{minutes === 0 ? 'bez ciszy' : 'min ciszy'}</div>
+            <div className="text-xs text-dim">{minutes === 0 ? (mantras ? 'bez mantr' : 'bez ciszy') : mantras ? 'min mantr' : 'min ciszy'}</div>
           </div>
           <Step label="+" onClick={() => setMinutes(minutes + 5)} />
         </div>
+
+        {files.loop && selected && (
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-panel p-1 text-sm">
+            {[false, true].map((on) => (
+              <button
+                key={String(on)}
+                onClick={() => update((d) => void (d.meditations.find((m) => m.id === selected.id)!.mantras = on))}
+                className={`rounded-xl py-2.5 ${mantras === on ? 'bg-line text-text' : 'text-dim'}`}
+              >
+                {on ? 'Mantry w pętli' : 'Cisza'}
+              </button>
+            ))}
+          </div>
+        )}
 
         {ready ? (
           <button onClick={start} className="mt-3 w-full rounded-2xl bg-gold py-5 text-lg font-semibold text-bg active:opacity-80">
@@ -115,7 +141,7 @@ export default function App() {
           </button>
         ) : (
           <button
-            onClick={() => selected && setView({ t: 'edit', id: selected.id })}
+            onClick={() => selected && openEdit(selected.id)}
             className="mt-3 w-full rounded-2xl border border-line py-5 text-lg text-dim active:opacity-80"
           >
             Dodaj nagrania
@@ -168,7 +194,30 @@ export default function App() {
         </ul>
       </section>
 
-      <Backup />
+      <footer className="mt-auto pb-2 text-center text-xs text-dim">
+        <Backup />
+        <p className="mt-3">
+          Kod aplikacji:{' '}
+          <a className="underline" href="https://github.com/ludwikc/diamondwayapp/blob/main/LICENSE" target="_blank" rel="noreferrer">
+            licencja MIT
+          </a>{' '}
+          © 2026 Ludwik C. Siadlak
+        </p>
+        <p className="mt-1">Teksty i nagrania medytacji nie są częścią aplikacji i pozostają własnością ich wydawców.</p>
+      </footer>
+
+      {confirming && (
+        <ConfirmModal
+          name={s.meditations.find((m) => m.id === confirming)?.name ?? ''}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            const id = confirming
+            update((d) => void (d.meditations.find((m) => m.id === id)!.confirmed = true))
+            setConfirming(null)
+            if (!hasAudio(id)) setView({ t: 'edit', id })
+          }}
+        />
+      )}
 
       {view.t === 'edit' && (
         <MeditationSheet

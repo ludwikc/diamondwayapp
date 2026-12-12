@@ -17,6 +17,7 @@ export function MeditationSheet({ id, onClose }: { id: string; onClose: () => vo
     if (!file) return
     try {
       await saveFile(id, part, file)
+      if (part === 'loop') update((d) => void (d.meditations.find((x) => x.id === id)!.mantras = true))
       setError('')
     } catch {
       setError('Nie udało się zapisać pliku (brak miejsca?).')
@@ -31,7 +32,7 @@ export function MeditationSheet({ id, onClose }: { id: string; onClose: () => vo
 
   async function remove() {
     if (!window.confirm(`Usunąć „${m!.name}" razem z nagraniami?`)) return
-    await Promise.all([removeFile(id, 'a'), removeFile(id, 'b')]).catch(() => {})
+    await Promise.all([removeFile(id, 'a'), removeFile(id, 'b'), removeFile(id, 'loop')]).catch(() => {})
     update((d) => {
       d.meditations = d.meditations.filter((x) => x.id !== id)
       if (d.last.meditationId === id) d.last.meditationId = d.meditations[0]?.id ?? ''
@@ -51,10 +52,11 @@ export function MeditationSheet({ id, onClose }: { id: string; onClose: () => vo
               Gotowe
             </button>
           </div>
-          <p className="mt-1 text-sm text-dim">Nagrania zostają tylko na tym urządzeniu. Wystarczy jedno z dwóch.</p>
+          <p className="mt-1 text-sm text-dim">Nagrania zostają tylko na tym urządzeniu. Każde jest opcjonalne.</p>
 
           <Slot label="A — przed ciszą" file={files.a} onPick={(f) => pick('a', f)} onClear={() => removeFile(id, 'a').then(refresh)} />
           <Slot label="B — po ciszy" file={files.b} onPick={(f) => pick('b', f)} onClear={() => removeFile(id, 'b').then(refresh)} />
+          <Slot label="Mantry — w pętli zamiast ciszy" file={files.loop} onPick={(f) => pick('loop', f)} onClear={() => removeFile(id, 'loop').then(refresh)} />
 
           {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
           <button className="mt-6 py-2 text-sm text-dim" onClick={remove}>

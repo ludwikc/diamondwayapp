@@ -4,7 +4,7 @@ Osobista aplikacja do codziennej praktyki Diamentowej Drogi. PWA na telefon, dzi
 
 ## Co robi
 
-- **Medytacja:** nagranie A → cisza (0–180 min) → nagranie B. Start jednym tapnięciem, pamięta ostatnią medytację i czas.
+- **Medytacja:** nagranie A → cisza albo mantry w pętli (0–180 min) → nagranie B. Start jednym tapnięciem, pamięta ostatnią medytację i czas.
 - **Ngöndro:** cztery liczniki do 111 111 (Pokłony, Diamentowy Umysł, Mandala, Guru Joga), historia dzienna, prognoza końca.
 - **Kopia:** eksport i import liczników jako plik JSON.
 
@@ -37,9 +37,12 @@ npm run build    # sprawdzenie typów + build do dist/
 | `src/App.tsx` | ekran główny |
 | `src/PlayerView.tsx`, `CounterView.tsx`, `MeditationSheet.tsx`, `Backup.tsx` | pozostałe ekrany |
 
-## Dwie rzeczy, których nie wolno zepsuć
+## Trzy rzeczy, których nie wolno zepsuć
 
 1. **Odtwarzacz gra bez przerwy przez całą sesję.** W fazie ciszy odtwarza zapętlony cichy WAV, a koniec ciszy wyznacza `Date.now()`. Zamiana tego na `setTimeout` bez dźwięku sprawi, że telefon uśpi stronę po zablokowaniu ekranu i część B nie ruszy.
 2. **`player.start()` musi być wywołane synchronicznie w obsłudze tapnięcia.** Dlatego nagrania wybranej medytacji są ładowane do pamięci zawczasu. Każdy `await` między tapnięciem a `play()` grozi blokadą dźwięku na iOS.
+3. **Modal „POTWIERDZAM” (`ConfirmModal.tsx`) to wymóg prawny.** Każda medytacja wymaga potwierdzenia posiadania papierowej książeczki, zanim da się wgrać nagrania albo zacząć sesję.
+
+Licencja MIT obejmuje tylko kod. Teksty i nagrania medytacji nie są częścią repozytorium.
 
 Dni liczone są w czasie lokalnym (`dayKey()`), nie w UTC.

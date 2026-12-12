@@ -37,7 +37,7 @@ export function Backup() {
   }
 
   return (
-    <section className="mt-auto pb-2 text-center text-sm text-dim">
+    <section className="text-sm">
       <button className="px-3 py-2" onClick={exportFile}>
         Zapisz kopię
       </button>
