@@ -1,1 +1,45 @@
 # diamondwayapp
+
+Osobista aplikacja do codziennej praktyki Diamentowej Drogi. PWA na telefon, działa offline, bez kont i bez serwera.
+
+## Co robi
+
+- **Medytacja:** nagranie A → cisza (0–180 min) → nagranie B. Start jednym tapnięciem, pamięta ostatnią medytację i czas.
+- **Ngöndro:** cztery liczniki do 111 111 (Pokłony, Diamentowy Umysł, Mandala, Guru Joga), historia dzienna, prognoza końca.
+- **Kopia:** eksport i import liczników jako plik JSON.
+
+## Gdzie są dane
+
+| Co | Gdzie |
+| --- | --- |
+| Nagrania | IndexedDB na urządzeniu (`dw-audio`). Nie ma ich w repo ani na serwerze. |
+| Liczniki, ustawienia | `localStorage`, klucz `dw:v2` |
+
+Nagrania wgrywa się raz, w aplikacji: **Nagrania → Wybierz plik**. Kopia JSON nie obejmuje nagrań.
+
+## Stos
+
+Vite, React, TypeScript, Tailwind 4, `vite-plugin-pwa`. Hosting statyczny na Vercelu (`vercel.json` wymusza preset Vite).
+
+```
+npm install
+npm run dev      # serwer deweloperski
+npm run build    # sprawdzenie typów + build do dist/
+```
+
+## Kod
+
+| Plik | Rola |
+| --- | --- |
+| `src/store.ts` | stan, zapis, migracja ze starej wersji, statystyki liczników |
+| `src/audio.ts` | nagrania w IndexedDB, generator ciszy |
+| `src/player.ts` | sesja A → cisza → B |
+| `src/App.tsx` | ekran główny |
+| `src/PlayerView.tsx`, `CounterView.tsx`, `MeditationSheet.tsx`, `Backup.tsx` | pozostałe ekrany |
+
+## Dwie rzeczy, których nie wolno zepsuć
+
+1. **Odtwarzacz gra bez przerwy przez całą sesję.** W fazie ciszy odtwarza zapętlony cichy WAV, a koniec ciszy wyznacza `Date.now()`. Zamiana tego na `setTimeout` bez dźwięku sprawi, że telefon uśpi stronę po zablokowaniu ekranu i część B nie ruszy.
+2. **`player.start()` musi być wywołane synchronicznie w obsłudze tapnięcia.** Dlatego nagrania wybranej medytacji są ładowane do pamięci zawczasu. Każdy `await` między tapnięciem a `play()` grozi blokadą dźwięku na iOS.
+
+Dni liczone są w czasie lokalnym (`dayKey()`), nie w UTC.
