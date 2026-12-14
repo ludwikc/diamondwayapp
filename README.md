@@ -45,7 +45,7 @@ npm run build    # sprawdzenie typów + build do dist/
 
 ## Licencja i warunki korzystania
 
-- **Kod:** licencja MIT (plik `LICENSE`). Obejmuje tylko kod. Teksty i nagrania
+- **Kod:** licencja [MPL 2.0](LICENSE) (do 2026-12-14: MIT). Obejmuje tylko kod. Teksty i nagrania
   medytacji nie są częścią repozytorium.
 - **Opublikowana appka** (`diamondwayapp.vercel.app`): wyłącznie do użytku
   niekomercyjnego i prywatnego, tylko dla posiadaczy kont
