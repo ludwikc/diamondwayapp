@@ -46,3 +46,10 @@ npm run build    # sprawdzenie typów + build do dist/
 Licencja MIT obejmuje tylko kod. Teksty i nagrania medytacji nie są częścią repozytorium.
 
 Dni liczone są w czasie lokalnym (`dayKey()`), nie w UTC.
+
+## Publikacja
+
+- **Gdzie:** Vercel, projekt `v0-diamond-way` (DO DECYZJI: wg zasad Cloudflare Pages + Access)
+- **Adres:** https://diamondwayapp.vercel.app (za logowaniem Vercel)
+- **Wdrożenie:** Vercel buduje z repo `ludwikc/diamondwayapp`, gałąź `main` — zmiany z monorepo trzeba wypchnąć: `bin/projekt wypusc diamondwayapp`
+- **Dlaczego tu:** historycznie v0. Kod to statyczny Vite + PWA, więc Vercel nie jest potrzebny (punkt 2 albo 5)
