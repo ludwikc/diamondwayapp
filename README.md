@@ -49,7 +49,7 @@ Dni liczone są w czasie lokalnym (`dayKey()`), nie w UTC.
 
 ## Publikacja
 
-- **Gdzie:** Vercel, projekt `v0-diamond-way` (DO DECYZJI: wg zasad Cloudflare Pages + Access)
-- **Adres:** https://diamondwayapp.vercel.app (za logowaniem Vercel)
+- **Gdzie:** Vercel, projekt `v0-diamond-way`
+- **Adres:** https://diamondwayapp.vercel.app (publiczny; aliasy *-ludwik-c-siadlaks-projects.vercel.app są za logowaniem Vercel)
 - **Wdrożenie:** Vercel buduje z repo `ludwikc/diamondwayapp`, gałąź `main` — zmiany z monorepo trzeba wypchnąć: `bin/projekt wypusc diamondwayapp`
-- **Dlaczego tu:** historycznie v0. Kod to statyczny Vite + PWA, więc Vercel nie jest potrzebny (punkt 2 albo 5)
+- **Dlaczego tu:** wyjątek — powstało w v0 i działa, decyzja z 2026-12-14: zostaje. Wg zasad byłby to Cloudflare Pages + Access (statyczny Vite + PWA). Hobby = tylko niekomercyjnie; gdyby appka zaczęła zarabiać, przenieść
